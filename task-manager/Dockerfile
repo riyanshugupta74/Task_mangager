@@ -1,22 +1,48 @@
-FROM php:8.2-apache
+FROM php:8.1-apache
 
-RUN docker-php-ext-install pdo pdo_mysql
+RUN apt-get update && apt-get install -y \
+    libpng-dev \
+    libjpeg-dev \
+    libfreetype6-dev \
+    libzip-dev \
+    libxml2-dev \
+    libonig-dev \
+    unzip \
+    git \
+    curl \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install \
+        pdo \
+        pdo_mysql \
+        mbstring \
+        xml \
+        bcmath \
+        gd \
+        zip \
+        opcache \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN a2enmod rewrite
 
 WORKDIR /var/www/html
 
-COPY . .
-
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+COPY . .
 
 RUN composer install --no-dev --optimize-autoloader
 
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+RUN chown -R www-data:www-data /var/www/html/storage
+RUN chown -R www-data:www-data /var/www/html/bootstrap/cache
 
-RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' /etc/apache2/sites-available/000-default.conf
+RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' \
+    /etc/apache2/sites-available/000-default.conf
 
-RUN sed -i '/<Directory \\/var\\/www\\/>/,/<\\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
+RUN sed -i 's|<Directory /var/www/>|<Directory /var/www/html/public>|' \
+    /etc/apache2/apache2.conf
+
+RUN sed -i 's|AllowOverride None|AllowOverride All|' \
+    /etc/apache2/apache2.conf
 
 EXPOSE 80
 
