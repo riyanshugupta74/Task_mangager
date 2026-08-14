@@ -44,7 +44,6 @@ RUN sed -i 's|<Directory /var/www/>|<Directory /var/www/html/public>|' \
 
 RUN sed -i 's|AllowOverride None|AllowOverride All|' \
     /etc/apache2/apache2.conf
-
 EXPOSE 80
 
-CMD ["apache2-foreground"]
+CMD ["sh", "-c", "php artisan migrate --force && apache2-foreground"]
